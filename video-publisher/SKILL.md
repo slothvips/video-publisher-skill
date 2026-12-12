@@ -28,7 +28,7 @@ description: "将本地视频、标题和封面准备为小红书、抖音、B�
 
 2. 若 `onboardingRequired` 为 `true`，读取 `references/configuration.md`，完成配置并执行 `validate`；配置完成前不打开创作者页面。
 3. 读取 `references/intake-workflow.md` 和 `references/content-package.md`，确认：
-   - 精确本地视频；
+   - 精确本地视频（用户未指定时先跑 `node scripts/find-video.mjs --list` 列出最近视频）；
    - 从 `availablePlatforms` 中选择的平台；
    - 标题和 tags/topics；不要写平台长文案，平台若必填描述就用标题或标题加 tags；
    - 小红书标题按加权长度不超过 20：所有 ASCII 字符算 0.5，其他 Unicode 字符算 1；未超限时保留原始标题；

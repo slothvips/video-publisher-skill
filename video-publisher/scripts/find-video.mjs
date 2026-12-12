@@ -101,6 +101,24 @@ function scoreCandidate(wantedBase, candidateBase) {
   return score;
 }
 
+export function listRecent(sourceDir, limit = 10) {
+  if (!fs.existsSync(sourceDir)) {
+    return { ok: false, error: `目录不存在：${sourceDir}`, sourceDir, videos: [] };
+  }
+  const videos = fs.readdirSync(sourceDir)
+    .filter((name) => VIDEO_EXTENSIONS.has(path.extname(name).toLowerCase()))
+    .map((name) => {
+      const fullPath = path.join(sourceDir, name);
+      const stat = fs.statSync(fullPath);
+      return { path: fullPath, name, sizeBytes: stat.size, modifiedAt: stat.mtime.toISOString() };
+    })
+    // 跳过 AirDrop 等未下载完成的占位文件
+    .filter((item) => item.sizeBytes > 0)
+    .sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt))
+    .slice(0, limit);
+  return { ok: true, sourceDir, videos };
+}
+
 function nearbyMatches(inputPath, sourceDir) {
   if (!fs.existsSync(sourceDir)) return [];
   const wantedBase = path.basename(inputPath);
@@ -120,10 +138,19 @@ function nearbyMatches(inputPath, sourceDir) {
 }
 
 function main() {
-  const inputPath = process.argv[2];
-  const sourceDir = process.argv[3] || DEFAULT_SOURCE_DIR;
+  const args = process.argv.slice(2);
+  if (args[0] === "--list") {
+    const sourceDir = args[1] || DEFAULT_SOURCE_DIR;
+    const limit = Number(args[2]) || 10;
+    const result = listRecent(sourceDir, limit);
+    printJson(result);
+    if (!result.ok) process.exit(1);
+    return;
+  }
+  const inputPath = args[0];
+  const sourceDir = args[1] || DEFAULT_SOURCE_DIR;
   if (!inputPath) {
-    throw new Error("Usage: find-video.mjs <absolute-video-path> [source-dir]");
+    throw new Error("Usage: find-video.mjs <absolute-video-path> [source-dir] | find-video.mjs --list [source-dir] [limit]");
   }
   const absolute = path.resolve(inputPath);
   const exists = fs.existsSync(absolute);

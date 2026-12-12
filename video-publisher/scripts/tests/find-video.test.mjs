@@ -1,0 +1,34 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+const script = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../find-video.mjs");
+
+test("--list 按修改时间倒序列出视频并跳过空文件", () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "find-video-"));
+  try {
+    const files = [
+      ["old.mp4", "2026-01-01", "x"],
+      ["new.mov", "2026-02-01", "x"],
+      ["placeholder.mkv", "2026-03-01", ""],
+    ];
+    for (const [name, day, content] of files) {
+      const file = path.join(directory, name);
+      fs.writeFileSync(file, content);
+      fs.utimesSync(file, new Date(day), new Date(day));
+    }
+
+    const result = JSON.parse(
+      execFileSync(process.execPath, [script, "--list", directory], { encoding: "utf8" }),
+    );
+
+    assert.equal(result.ok, true);
+    assert.deepEqual(result.videos.map((video) => video.name), ["new.mov", "old.mp4"]);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
