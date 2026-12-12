@@ -20,7 +20,7 @@
 
 ## 视频来源
 
-用户没给具体文件时，不要让用户报文件名：运行 `node scripts/find-video.mjs --list`，它按修改时间倒序列出 `sourceDirectory`（默认 `~/Movies`）中最近的视频，直接给用户挑。
+用户没给具体文件时，不要让用户报文件名：运行 `node scripts/find-video.mjs --list`，它会递归子目录（跳过隐藏和缓存目录），按修改时间倒序列出 `sourceDirectory`（默认 `~/Movies`）中最近的视频，直接给用户挑。
 
 ```text
 本地绝对路径：直接使用。

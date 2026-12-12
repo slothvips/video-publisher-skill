@@ -101,16 +101,32 @@ function scoreCandidate(wantedBase, candidateBase) {
   return score;
 }
 
+function collectVideos(directory) {
+  const found = [];
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const name = entry.name;
+    if (name.startsWith(".") || name.toLowerCase().includes("cache")) continue;
+    const fullPath = path.join(directory, name);
+    if (entry.isDirectory()) found.push(...collectVideos(fullPath));
+    else if (entry.isFile() && VIDEO_EXTENSIONS.has(path.extname(name).toLowerCase())) found.push(fullPath);
+  }
+  return found;
+}
+
 export function listRecent(sourceDir, limit = 10) {
   if (!fs.existsSync(sourceDir)) {
     return { ok: false, error: `目录不存在：${sourceDir}`, sourceDir, videos: [] };
   }
-  const videos = fs.readdirSync(sourceDir)
-    .filter((name) => VIDEO_EXTENSIONS.has(path.extname(name).toLowerCase()))
-    .map((name) => {
-      const fullPath = path.join(sourceDir, name);
+  const videos = collectVideos(sourceDir)
+    .map((fullPath) => {
       const stat = fs.statSync(fullPath);
-      return { path: fullPath, name, sizeBytes: stat.size, modifiedAt: stat.mtime.toISOString() };
+      return {
+        path: fullPath,
+        name: path.basename(fullPath),
+        relativePath: path.relative(sourceDir, fullPath),
+        sizeBytes: stat.size,
+        modifiedAt: stat.mtime.toISOString()
+      };
     })
     // 跳过 AirDrop 等未下载完成的占位文件
     .filter((item) => item.sizeBytes > 0)
